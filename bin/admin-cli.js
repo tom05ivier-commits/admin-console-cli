@@ -5,7 +5,7 @@
 // admin-cli — administrasi OpenCode Console (Owner/Admin).
 
 import {
-  VERSION, BASE, CONSOLE, orgID, saveOrg, request, role, requireAdmin, openBrowser, token,
+  VERSION, BASE, CONSOLE, orgID, saveOrg, request, role, requireAdmin, openBrowser, token, options,
 } from "../lib/core.js"
 
 const HELP = `admin-cli v${VERSION} — OpenCode Console Admin CLI
@@ -37,13 +37,51 @@ Perintah (tulis — butuh owner/admin):
   set-min-version <v>              Versi minimal OpenCode
   api <METHOD> <path> [json]       API mentah
 
+Opsi global (bisa di mana saja):
+  --json              Output JSON ringkas
+  --org <id>          Ganti workspace untuk satu perintah
+  --dry-run           Tampilkan payload tanpa mengirim
+  --help              Bantuan (bisa setelah perintah)
+  --yes               Diterima untuk perintah destruktif
+
 Catatan: aksi yang ditolak API (403) akan menampilkan URL Console
 untuk diselesaikan Owner lewat browser.
 
 version | help
 `
 
-const [cmd = "help", ...args] = process.argv.slice(2)
+// Parsing opsi global: bisa muncul sebelum atau sesudah perintah.
+const argv = process.argv.slice(2)
+const positional = []
+for (let i = 0; i < argv.length; i++) {
+  const a = argv[i]
+  if (a === "--") { positional.push(...argv.slice(i + 1)); break }
+  if (a === "--json") { options.json = true; continue }
+  if (a === "--dry-run") { options.dryRun = true; continue }
+  if (a === "--yes") { continue }
+  if (a === "--org") {
+    const v = argv[++i]
+    if (!v) throw new Error("--org butuh nilai")
+    options.org = v
+    process.env.CONSOLE_ORG_ID = v
+    continue
+  }
+  if (a.startsWith("--org=")) {
+    options.org = a.slice(6)
+    process.env.CONSOLE_ORG_ID = options.org
+    continue
+  }
+  if (a === "--help" || a === "-h") { options.help = true; continue }
+  positional.push(a)
+}
+
+const [cmd = "help", ...args] = positional
+
+if (options.help && cmd !== "help") {
+  console.log(`Bantuan untuk: ${cmd}`)
+  process.stdout.write(HELP)
+  process.exit(0)
+}
 
 try {
   switch (cmd) {
@@ -74,7 +112,18 @@ try {
     case "policies": request("GET", "/policies"); break
     case "settings": request("GET", "/orgs/current"); break
     case "providers": request("GET", "/v1/models"); break
-    case "models": request("GET", "/policies"); break
+    case "models": {
+      const { data } = request("GET", "/policies", undefined, token(), true)
+      const filter = (args[0] ?? "").toLowerCase()
+      let models = []
+      try { models = JSON.parse(data).models ?? [] } catch {}
+      for (const m of models) {
+        if (filter && !JSON.stringify(m).toLowerCase().includes(filter)) continue
+        if (options.json) console.log(JSON.stringify(m))
+        else console.log(`${m.modelID} | ${m.name} | price ${m.inputPrice}/${m.outputPrice} | enabled ${m.enabled}`)
+      }
+      break
+    }
     case "scim": request("GET", "/scim/tokens"); break
     case "sso": request("GET", "/sso"); break
     case "open": openBrowser(args[0] ? `/${args[0]}` : "/settings/members"); break
@@ -121,7 +170,10 @@ try {
       requireAdmin()
       const amount = Number(args[0])
       if (!Number.isFinite(amount) || amount < 0) throw new Error("Pakai: angka dolar >= 0")
+      const prevDry = options.dryRun
+      options.dryRun = false
       const { data } = request("GET", "/policies", undefined, token(), true)
+      options.dryRun = prevDry
       let payload = null
       try {
         for (const p of JSON.parse(data).policies ?? []) {
