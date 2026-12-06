@@ -16,6 +16,12 @@ npm link
 admin-cli version
 ```
 
+Atau dari rilis GitHub:
+
+```bash
+npm install -g https://github.com/tom05ivier-commits/admin-console-cli/releases/download/v1.0.0/scm-admin-cli-1.0.0.tgz
+```
+
 ## Perintah baca
 
 ```bash
