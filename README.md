@@ -48,6 +48,23 @@ admin-cli set-min-version <versi>
 admin-cli api <METHOD> <path> [json]
 ```
 
+## Opsi global (semua perintah)
+
+```bash
+--json                 # output JSON ringkas
+--org <id>             # ganti workspace untuk satu perintah
+--dry-run              # tampilkan payload tanpa mengirim
+--help / -h            # bantuan umum atau per perintah
+--yes                  # diterima untuk perintah destruktif
+```
+
+Contoh:
+```bash
+admin-cli models subq --json
+admin-cli set-budget 0 --dry-run
+admin-cli invite --help
+```
+
 Aksi yang ditolak API (403) akan mencetak URL Console agar diselesaikan Owner
 lewat browser. Token tidak pernah disimpan di repo atau dicetak.
 
