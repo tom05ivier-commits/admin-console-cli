@@ -1,7 +1,7 @@
 {
   "name": "scm-admin-cli",
   "version": "1.0.0",
-  "description": "CLI administrasi OpenCode Console untuk Owner/Admin — The SCM Project",
+  "description": "CLI administrasi OpenCode Console untuk Owner/Admin \u2014 The SCM Project",
   "type": "module",
   "license": "GPL-3.0-only",
   "author": "Tomi Vier (CEO/Owner) - The SCM Project",
@@ -13,5 +13,11 @@
   },
   "scripts": {
     "test": "node --test"
-  }
+  },
+  "files": [
+    "bin",
+    "lib",
+    "README.md",
+    "LICENSE"
+  ]
 }
